@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db-cinema:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=cine_admin
+      - POSTGRES_PASSWORD=cinema2026
+      - POSTGRES_DB=cinema_db
+    volumes:
+      - movie_data:/var/lib/postgresql/data
+    networks:
+      - cinema-net
+
+  api-cinema:
+    build: ./backend
+    environment:
+      - DB_HOST=db-cinema
+    depends_on:
+      - db-cinema
+    networks:
+      - cinema-net
+
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-cinema
+    networks:
+      - cinema-net
+
+networks:
+  cinema-net:
+    driver: bridge
+
+volumes:
+  movie_data:
